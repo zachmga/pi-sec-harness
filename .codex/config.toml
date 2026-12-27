@@ -1,0 +1,21 @@
+# Project-scoped Codex CLI configuration for driving Pi + Inkling-2-Mini-pi-adapted.
+# Copy this block into ~/.codex/config.toml (or keep .codex/config.toml in your audit workspace),
+# or register it via:
+#   codex mcp add pi_inkling -- node "[REDACTED LOCAL PATH]"
+
+[mcp_servers.pi_inkling]
+command = "node"
+args = ["[REDACTED LOCAL PATH]"]
+startup_timeout_sec = 15
+tool_timeout_sec = 600
+
+[mcp_servers.pi_inkling.env]
+PI_BIN = "pi"
+PI_PROVIDER = "local-inkling"
+PI_MODEL = "inkling-pi"
+PI_THINKING_LEVEL = "high"
+VLLM_BASE_URL = "http://127.0.0.1:8000/v1"
+# Optional: restrict Pi audits to a specific workspace root
+# PI_ALLOWED_ROOT = "C:/path/to/targets"
+# Optional: set to "1" only if you intentionally want Pi to run read-only CLI tools via bash
+PI_ALLOW_BASH = "0"

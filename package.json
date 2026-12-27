@@ -1,0 +1,19 @@
+{
+  "name": "pi-sec-harness",
+  "version": "0.1.0",
+  "description": "Codex-driven Pi + Inkling-2-Mini-pi-adapted harness for defensive source-code security auditing and dataflow/taint review.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "bin": {
+    "pi-inkling-mcp": "./src/mcp-server.mjs",
+    "pi-inkling-worker": "./src/pi-worker.mjs"
+  },
+  "scripts": {
+    "mcp": "node ./src/mcp-server.mjs",
+    "worker": "node ./src/pi-worker.mjs",
+    "test": "node --test ./tests/harness.test.mjs"
+  }
+}

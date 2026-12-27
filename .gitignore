@@ -1,0 +1,13 @@
+runs/
+adapters/
+node_modules/
+*.log
+
+# Local credentials and session data
+.env
+.env.*
+!.env.example
+pi-agent/auth.json
+pi-agent/sessions/
+*.local.toml
+

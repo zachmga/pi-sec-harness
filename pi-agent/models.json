@@ -1,0 +1,32 @@
+{
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+    "local-inkling": {
+      "name": "Local vLLM Inkling-2-Mini (Pi-Adapted)",
+      "baseUrl": "http://127.0.0.1:8000/v1",
+      "api": "openai-completions",
+      "apiKey": "vllm-local",
+      "models": [
+        {
+          "id": "inkling-pi",
+          "name": "Inkling 2 Mini Pi-Adapted",
+          "reasoning": true,
+          "input": ["text"],
+          "contextWindow": 131072,
+          "maxTokens": 32768,
+          "thinkingLevelMap": {
+            "high": "high",
+            "medium": "medium",
+            "low": "low"
+          },
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          }
+        }
+      ]
+    }
+  }
+}

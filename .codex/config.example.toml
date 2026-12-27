@@ -1,11 +1,10 @@
 # Project-scoped Codex CLI configuration for driving Pi + Inkling-2-Mini-pi-adapted.
-# Copy this block into ~/.codex/config.toml (or keep .codex/config.toml in your audit workspace),
-# or register it via:
-#   codex mcp add pi_inkling -- node "[REDACTED LOCAL PATH]"
+# Run npm run setup to generate .codex/config.toml with the absolute server path.
+# For another workspace, merge the generated MCP block into its Codex config.
 
 [mcp_servers.pi_inkling]
 command = "node"
-args = ["[REDACTED LOCAL PATH]"]
+args = ["@HARNESS_SERVER@"]
 startup_timeout_sec = 15
 tool_timeout_sec = 600
 

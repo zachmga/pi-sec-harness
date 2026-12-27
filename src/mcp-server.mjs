@@ -10,6 +10,7 @@
  */
 
 import readline from "node:readline";
+import { validateArguments } from "./validate-arguments.mjs";
 import {
   buildAuditPrompt,
   buildDataflowPrompt,
@@ -328,6 +329,10 @@ async function handleToolCall(name, args = {}) {
 }
 
 async function handleRequest(msg) {
+  if (msg === null || typeof msg !== "object" || Array.isArray(msg) ||
+      msg.jsonrpc !== "2.0" || typeof msg.method !== "string") {
+    return sendError(null, -32600, "Invalid JSON-RPC request");
+  }
   const { id, method, params } = msg;
 
   // Notifications have no `id` and must not produce a JSON-RPC response.
@@ -361,10 +366,13 @@ async function handleRequest(msg) {
 
     if (method === "tools/call") {
       const toolName = params?.name;
-      const toolArgs = params?.arguments ?? {};
-      if (!toolName) {
-        return sendError(id, -32602, "Missing required parameter: name");
+      const toolArgs = params?.arguments === undefined ? {} : params.arguments;
+      if (typeof toolName !== "string" || !toolName) {
+        return sendError(id, -32602, "Parameter name must be a nonempty string");
       }
+      const definition = TOOLS.find((tool) => tool.name === toolName);
+      if (!definition) return sendError(id, -32602, "Unknown tool");
+      validateArguments(definition.inputSchema, toolArgs);
       const result = await handleToolCall(toolName, toolArgs);
       return sendResult(id, result);
     }

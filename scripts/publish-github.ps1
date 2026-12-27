@@ -1,61 +1,27 @@
 param()
 
 $ErrorActionPreference = 'Stop'
-$preparedPath = Split-Path -Parent $PSScriptRoot
-$publishStamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-$checkoutPath = Join-Path (Split-Path -Parent $preparedPath) "pi-sec-harness-publish-$publishStamp"
-$branchName = "update-harness-$publishStamp"
-$remoteUrl = 'https://github.com/zachmga/pi-sec-harness.git'
+$repositoryPath = Split-Path -Parent $PSScriptRoot
 
-function Invoke-HarnessGit {
-    param([string[]]$GitArguments)
-    & git @GitArguments
-    if ($LASTEXITCODE -ne 0) {
-        throw "Git failed with exit code $LASTEXITCODE. The checkout, if created, remains at $checkoutPath."
+Push-Location -LiteralPath $repositoryPath
+try {
+    $gitRoot = & git rev-parse --show-toplevel
+    if ($LASTEXITCODE -ne 0) { throw 'Run this helper from a Git checkout of the harness.' }
+    if ([System.IO.Path]::GetFullPath($gitRoot) -ne [System.IO.Path]::GetFullPath($repositoryPath)) {
+        throw 'The harness directory must be the repository root.'
     }
+    $branchName = & git symbolic-ref --short HEAD
+    if ($LASTEXITCODE -ne 0) { throw 'Check out a branch before publishing.' }
+    $changes = & git status --porcelain
+    if ($LASTEXITCODE -ne 0) { throw 'Could not inspect the working tree.' }
+    if ($changes) { throw 'Review and commit your changes before publishing.' }
+    & git rev-parse --verify HEAD | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Create a commit before publishing.' }
+    & node --test
+    if ($LASTEXITCODE -ne 0) { throw 'Tests failed. Nothing was pushed.' }
+    & git push -u origin $branchName
+    if ($LASTEXITCODE -ne 0) { throw 'Push failed. Your local commit is preserved.' }
+    Write-Output "Pushed branch $branchName to origin."
+} finally {
+    Pop-Location
 }
-
-if (Test-Path -LiteralPath $checkoutPath) {
-    throw "Destination already exists at $checkoutPath. Run again to use a new timestamp."
-}
-
-# Start from GitHub's default branch to preserve existing history.
-Invoke-HarnessGit -GitArguments @('clone', '--', $remoteUrl, $checkoutPath)
-Invoke-HarnessGit -GitArguments @('-C', $checkoutPath, 'switch', '-c', $branchName)
-
-$includedPaths = @(
-    '.gitignore', '.gitattributes', 'AGENTS.md', 'package.json', 'README.md',
-    '.codex/config.toml', 'pi-agent/models.json',
-    'pi-agent/extensions/audit-guard.ts', 'pi-agent/prompts/lookup.md',
-    'pi-agent/prompts/source-audit.md',
-    'scripts/download-inkling-adapter.sh', 'scripts/install-global-pi-models.ps1',
-    'scripts/serve-inkling-llamacpp.sh', 'scripts/serve-inkling-vllm.sh',
-    'scripts/publish-github.ps1',
-    'src/mcp-server.mjs', 'src/pi-worker.mjs', 'tests/harness.test.mjs'
-)
-foreach ($relativePath in $includedPaths) {
-    $destinationPath = Join-Path $checkoutPath $relativePath
-    New-Item -ItemType Directory -Path (Split-Path -Parent $destinationPath) -Force | Out-Null
-    Copy-Item -LiteralPath (Join-Path $preparedPath $relativePath) -Destination $destinationPath -Force
-}
-
-& node --test (Join-Path $checkoutPath 'tests/harness.test.mjs')
-if ($LASTEXITCODE -ne 0) {
-    throw "Tests failed. No commit or push was made. Inspect $checkoutPath."
-}
-
-Invoke-HarnessGit -GitArguments (@('-C', $checkoutPath, 'add', '--') + $includedPaths)
-& git -C $checkoutPath diff --cached --quiet
-$diffExitCode = $LASTEXITCODE
-if ($diffExitCode -eq 0) {
-    Write-Output 'The prepared files already match GitHub. No commit or push is needed.'
-    return
-}
-if ($diffExitCode -ne 1) {
-    throw "Could not inspect staged changes in $checkoutPath."
-}
-Invoke-HarnessGit -GitArguments @('-C', $checkoutPath, 'diff', '--cached', '--stat')
-Invoke-HarnessGit -GitArguments @('-C', $checkoutPath, 'commit', '-m', 'Update defensive Pi harness and publication ignores')
-Invoke-HarnessGit -GitArguments @('-C', $checkoutPath, 'push', '-u', 'origin', $branchName)
-Write-Output "Pushed branch $branchName from $checkoutPath"
-Write-Output "Open a pull request at https://github.com/zachmga/pi-sec-harness/compare/$($branchName)?expand=1"

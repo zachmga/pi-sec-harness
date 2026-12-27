@@ -43,7 +43,8 @@ A zero-dependency harness where **OpenAI Codex CLI** acts as the lead security r
 - `pi-agent/prompts/source-audit.md` — Defensive source-audit & dataflow/taint prompt appended to Pi.
 - `pi-agent/prompts/lookup.md` — Prompt for guided lookups (search and quote only).
 - `pi-agent/extensions/audit-guard.ts` — Pi extension enforcing read-only tools and writing JSONL tool audit logs.
-- `.codex/config.toml` — Codex CLI MCP server configuration template.
+- `.codex/config.example.toml` - Portable configuration template.
+- `scripts/setup-config.mjs` - Generates ignored local configuration with the absolute server path.
 - `AGENTS.md` — Orchestration instructions so Codex knows how to partition, delegate, and verify findings.
 - `scripts/download-inkling-adapter.sh` — Downloads `vllm/*` from `harness-hub/Inkling-2-Mini-pi-adapted`.
 - `scripts/serve-inkling-vllm.sh` — Launches `vllm serve` (32 GB+ VRAM GPUs) with the Pi-adapted LoRA and Inkling parsers.
@@ -79,13 +80,17 @@ The harness sets `PI_CODING_AGENT_DIR` automatically to `pi-sec-harness/pi-agent
 
 ### 4. Register the MCP Server in Codex CLI
 
-Either copy `.codex/config.toml` into `~/.codex/config.toml` (or your target repo's `.codex/config.toml`), or run:
+From the harness directory, generate the local configuration.
 
 ```bash
-codex mcp add pi_inkling -- node "[REDACTED LOCAL PATH]"
+npm run setup
 ```
 
-Verify registration:
+This creates `.codex/config.toml` with the absolute MCP server path. Existing configuration is preserved and setup exits with an explanation. The generated file is ignored by Git.
+
+To use the harness from another project, merge the generated `[mcp_servers.pi_inkling]` block and its environment table into that project's Codex configuration, preserving its other settings. Review provider and endpoint settings for your machine.
+
+Verify registration from the configured project.
 
 ```bash
 codex mcp list
@@ -134,3 +139,17 @@ Thinking is off, and each quoted line is checked against the file on disk. `hits
 ```bash
 npm test
 ```
+
+Tests use a mock Pi process and a local mock model endpoint. They do not require model downloads or a GPU. GitHub Actions runs them on Windows and Linux with Node 22 and 24. A passing test suite does not verify a live model installation.
+
+MCP calls are checked against the advertised tool schemas before a worker starts. Invalid fields, types, enum values, and numeric bounds receive an invalid-parameters response.
+
+## Publishing updates
+
+Work in a Git checkout, review and commit the changes, then run the publishing helper.
+
+```powershell
+& ./scripts/publish-github.ps1
+```
+
+The helper requires a clean working tree, runs the complete test suite, and pushes the current branch to `origin`. It publishes the committed tree, including new files and deletions. It does not create a separate copy or change the default branch. The remote must already be configured. For an empty remote, the push creates the first branch.
